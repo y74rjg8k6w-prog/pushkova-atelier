@@ -1,6 +1,6 @@
 const el=id=>document.getElementById(id);
 const stories=[
-['Не хватает на платёж','Вы уже пропустили платёж?','От этого зависит, с каких цифр начнём.',
+['Не хватает на платёж','Вы уже пропустили платёж?','Я бы начала с даты. Если до платежа ещё есть время, можно обсудить с банком другой график.',
 ['Пока нет','Откройте график и посчитайте, сколько останется после жилья, еды и других обычных трат. Сравним эту сумму с ближайшим платежом.'],
 ['Да','Попросите у банка выписку с разбивкой на долг, проценты и штрафы. Посмотрим, как менялась сумма с первой просрочки.']],
 ['Пристав арестовал счёт','Деньги уже списали?','Арест и списание в приложении банка легко перепутать.',
@@ -38,7 +38,7 @@ const next=[
  ['Вы узнаёте этот долг?','Да, знаю, за что','Нет, впервые вижу','Сравним списание с остатком долга.','Сначала выясним, на основании какого документа списали деньги.'],
  ['В приложении есть номер постановления?','Есть','Не вижу','Запишите номер и дату, по ним проще найти дело.','Спросите в банке, кто наложил арест и на каком основании.'],
  ['По ипотеке уже есть просрочка?','Да','Пока нет','Нужно понять, сколько требует банк и за какой период.','Посмотрим, как сохранить текущие платежи по ипотеке.'],
- ['Это ваше единственное жильё?','Да','Есть другое жильё','Проверим, есть ли обременения и кто ещё владеет квартирой.','Тогда мне нужны сведения об обоих объектах.'],
+ ['Это ваше единственное жильё?','Да','Есть другое жильё','Проверим, есть ли обременения и кто ещё владеет квартирой.','Расскажите, кому принадлежит каждое жильё и где вы живёте.'],
  ['Помните, когда получили приказ?','Да, дата есть','Нет, не помню','Начнём с этой даты и проверим сроки.','Поищите конверт или уведомление о вручении.'],
  ['В письме есть дата заседания?','Да','Даты не вижу','Запишите дату и время заседания, чтобы обсудить их в первую очередь.','Начнём с названия документа и номера дела.']
 ];
@@ -62,7 +62,7 @@ if(synth&&window.SpeechSynthesisUtterance){
  window.addEventListener('pagehide',()=>{if(voiceOn)synth.cancel()})
 }
 function turn(history,q,reason,buttons,finish=false){
- el('pick').hidden=true;el('reply').hidden=false;
+ el('start').classList.add('talk');el('pick').hidden=true;el('reply').hidden=false;
  el('history').textContent=history.join('  /  ');
  el('question').textContent=q;el('reason').textContent=reason;
  el('choices').replaceChildren();el('result').hidden=!finish;
@@ -70,10 +70,10 @@ function turn(history,q,reason,buttons,finish=false){
  el('question').focus({preventScroll:true});
  window.dispatchEvent(new Event('portrait-answer'));
  line=q+' '+reason;speak();
- if(el('start').getBoundingClientRect().top<0)el('start').scrollIntoView()
+ el('start').scrollIntoView()
 }
 function reset(){
- el('pick').hidden=false;el('reply').hidden=true;
+ el('start').classList.remove('talk');el('start').scrollIntoView();el('pick').hidden=false;el('reply').hidden=true;
  line='Хорошо. Что случилось?';speak();
  el('options').firstChild.focus({preventScroll:true})
 }
@@ -96,3 +96,25 @@ stories.forEach(([title,q,why,...answers],i)=>{
 });
 action('options','У меня другой вопрос',()=>turn(['Другой вопрос'],'О чём хотите спросить?','Опишите в письме, что произошло и когда. Если вам удобнее поговорить, позвоните мне.',[['Написать Елене',()=>compose('')],['Позвонить',()=>location.href='tel:+79158138769']]));
 el('price').onclick=()=>compose('Сколько стоит консультация и что в неё входит?');
+el('feedback').onclick=()=>compose('Елена, хочу оставить отзыв о нашей работе. ');
+el('read').onclick=()=>compose('Елена, где можно найти вашу книгу и прочитать отрывок?');
+function navigate(){
+ const page=location.hash.slice(1);
+ const articles=[...el('profile').children].filter(x=>x.tagName==='ARTICLE');
+ const profile=articles.some(x=>x.id===page);
+ for(const article of articles)article.hidden=article.id!==page;
+ for(const link of document.querySelectorAll('nav a')){
+  if(link.hash===location.hash)link.setAttribute('aria-current','page');
+  else link.removeAttribute('aria-current');
+ }
+ if(profile||page==='start'||!page){
+  if(voiceOn)synth.cancel();
+  el('start').classList.remove('talk');
+  el('reply').hidden=true;el('profile').hidden=!profile;el('pick').hidden=profile;
+  window.scrollTo(0,0);
+  window.dispatchEvent(new Event('portrait-answer'));
+ }
+}
+window.addEventListener('hashchange',navigate);
+document.querySelector('.logo').onclick=e=>{if(location.hash==='#start'){e.preventDefault();navigate()}};
+navigate();

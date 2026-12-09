@@ -113,3 +113,44 @@ h1{font-size:10.8vw;max-width:none}.bust{bottom:-11%}figcaption{font-size:18px;p
 #back{margin:18px 0}
 #ask{font-size:16px}
 @media(max-width:760px){#choices button{padding:10px 12px}}
+nav{gap:clamp(14px,1.8vw,36px);font-size:15px}
+nav a[aria-current],#profile a{color:#ff8577}
+#profile{max-width:44vw}
+#profile h2{margin:36px 0 25px}
+#profile h3{margin:24px 0 8px}
+#profile p{font-size:clamp(18px,1.55vw,26px);max-width:32em;margin-bottom:1em}
+#profile a{display:block;width:fit-content;padding:7px 0}
+#profile button{margin-top:22px}
+#start.talk .service,#start:has(#profile:not([hidden])) .service{display:none}
+#voice{float:right;margin:0}
+#history{margin:0 0 12px;max-width:65%;min-height:36px;display:flex;align-items:center}
+#back{margin:0 0 26px}
+#reason{font-size:clamp(18px,1.6vw,26px)}
+canvas{cursor:grab}canvas:active{cursor:grabbing}
+@media(max-width:1050px){
+ header{height:auto;flex-wrap:wrap;padding-top:16px;row-gap:14px}
+ nav{display:flex;order:3;width:100%;padding:12px 0;border-top:1px solid #444}
+}
+@media(max-width:760px){
+ nav{flex-wrap:wrap;font-size:14px;gap:8px 18px;justify-content:flex-start}
+ nav a{padding:3px 0}
+ #profile{max-width:none}
+ #start.talk{display:flex;flex-direction:column}
+ .talk figure{order:-1;height:min(40svh,85vw)}
+ .talk .story{padding-top:18px}
+ .talk figcaption{font-size:16px;padding:35px 0 9px}
+ .talk figcaption small,.talk figcaption br{display:none}
+ #history{max-width:55%;font-size:13px}
+ #reply h2{font-size:clamp(23px,6.6vw,32px)}
+ #reason{margin:15px 0}
+ #back{margin:0 0 14px;font-size:16px}
+ #voice{font-size:14px}
+}
+@media(min-width:761px) and (max-width:980px){.bust{bottom:-5%}}
+#profile article{border:0;padding:0}
+#profile h3{line-height:1.2}
+@media(max-width:760px){
+ nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px 8px;padding:8px 0}
+ nav a:nth-child(3n){text-align:right}
+ nav a:nth-child(3n+2){text-align:center}
+}

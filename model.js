@@ -15,7 +15,10 @@
   precision highp float;in float aWeight;in vec3 aPos;in vec3 aNormal;in vec2 aUV;in vec4 aColor;uniform mat4 uModel;uniform mat4 uViewProj;out vec3 vNorm;out vec3 vPos;out vec2 vUV;out vec4 vColor;
   void main(){vec3 pivot=vec3(0.,-.19,-.045);
     vec3 rotated=mat3(uModel)*(aPos-pivot)+pivot;
-    vec4 p=vec4(mix(aPos,rotated,aWeight),1.);gl_Position=uViewProj*p;vPos=p.xyz;vNorm=normalize(mix(aNormal,mat3(uModel)*aNormal,aWeight));vUV=aUV;vColor=aColor;}`;
+    vec3 blended=mix(aPos,rotated,aWeight);
+    float radius=sqrt(max(.5,1.-2.*aWeight*(1.-aWeight)*(1.-uModel[0][0])));
+    blended.xz=pivot.xz+(blended.xz-pivot.xz)/radius;
+    vec4 p=vec4(blended,1.);gl_Position=uViewProj*p;vPos=p.xyz;vNorm=normalize(mix(aNormal,mat3(uModel)*aNormal,aWeight));vUV=aUV;vColor=aColor;}`;
   const fs=`#version 300 es
   precision highp float;in vec3 vNorm;in vec3 vPos;in vec2 vUV;in vec4 vColor;uniform sampler2D uTex;uniform vec4 uBase;uniform float uMetal;uniform float uRough;uniform float uAlphaCut;uniform int uMode;uniform int uUnlit;uniform vec3 uEye;out vec4 outColor;
   void main(){vec4 t=texture(uTex,vUV);vec4 raw=vec4(pow(max(t.rgb,vec3(0.)),vec3(2.2)),t.a)*vColor*uBase;if(uMode==1&&raw.a<uAlphaCut)discard;vec3 n=normalize(vNorm);if(!gl_FrontFacing)n=-n;vec3 view=normalize(uEye-vPos);vec3 l=normalize(vec3(-.6,.85,1.3));vec3 l2=normalize(vec3(.8,.3,-1.));float ndl=max(dot(n,l),0.),ndl2=max(dot(n,l2),0.);vec3 h=normalize(l+view);float spec=pow(max(dot(n,h),0.),mix(95.,24.,uRough))*.065;vec3 diffuse=raw.rgb*(.59+.51*ndl+.18*ndl2);vec3 result=mix(diffuse,diffuse*.75+raw.rgb*spec,uMetal)+vec3(spec*(1.-uMetal)*.15);result+=vec3(.045,.054,.072)*pow(1.-clamp(dot(n,view),0.,1.),3.)*ndl2;if(uUnlit==1)result=raw.rgb;outColor=vec4(pow(clamp(result,0.,1.),vec3(1./2.2)),uMode==2?raw.a:1.);}`;
@@ -55,14 +58,14 @@
     let mins=[Infinity,Infinity,Infinity],maxs=[-Infinity,-Infinity,-Infinity];for(let i=0;i<positions.length;i++){let k=i%3;mins[k]=Math.min(mins[k],positions[i]);maxs[k]=Math.max(maxs[k],positions[i]);}let center=mins.map((v,i)=>(v+maxs[i])/2),extent=Math.max(...mins.map((v,i)=>maxs[i]-v));
     let pos=Float32Array.from(positions,(v,i)=>(v-center[i%3])*2/extent);const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)throw Error('Не удалось запустить программный 3D-рендерер.');
     software={weights,ctx,pos,uv:new Float32Array(uvs),norm:new Float32Array(normals),inds:new Uint32Array(indices),tex:pixels,tw:temp.width,th:temp.height};
-    yaw=pitch=0;zoom=1;ready=true;poster.hidden=true;canvas.hidden=false;status.textContent='3D-портрет · 360°';document.getElementById('model-label').textContent='3D-портрет · реконструкция по референсу';help.hidden=false;controls.hidden=false;choose.hidden=!new URLSearchParams(location.search).has('edit');error.hidden=true;render();
+    yaw=pitch=0;zoom=1;ready=true;poster.hidden=true;canvas.hidden=false;status.textContent='3D-портрет · 180°';document.getElementById('model-label').textContent='3D-портрет · реконструкция по референсу';help.hidden=false;controls.hidden=false;choose.hidden=!new URLSearchParams(location.search).has('edit');error.hidden=true;render();
   }
   function renderSoftware(){
     let g=software,c=canvas,w=Math.max(1,c.clientWidth),h=Math.max(1,c.clientHeight),res=Math.min(1,510/Math.max(w,h));w=Math.round(w*res);h=Math.round(h*res);if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
     const {ctx,pos,uv,norm,inds,tex,tw,th}=g;let img=ctx.createImageData(w,h),out=img.data,zbuf=new Float32Array(w*h);zbuf.fill(-1e9);
     let n=pos.length/3,px=new Float32Array(n),py=new Float32Array(n),depth=new Float32Array(n),shade=new Float32Array(n),dist=3.65*Math.max(1,h/w)/zoom,foc=h/(2*Math.tan(35*Math.PI/360)),cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch+nod),sp=Math.sin(pitch+nod);
     for(let i=0;i<n;i++){
-      let x=pos[3*i],y=pos[3*i+1],z=pos[3*i+2],wgt=software.weights[i],x2=x+wgt*(cy*x+sy*(z+.045)-x),z2=-sy*x+cy*(z+.045),y3=y+wgt*(cp*(y+.19)-sp*z2-.19-y),z3=z+wgt*(sp*(y+.19)+cp*z2-.045-z),q=1/Math.max(.05,dist-z3);px[i]=w/2+foc*x2*q;py[i]=h/2-foc*y3*q;depth[i]=q;
+      let x=pos[3*i],y=pos[3*i+1],z=pos[3*i+2],wgt=software.weights[i],x2=x+wgt*(cy*x+sy*(z+.045)-x),z2=-sy*x+cy*(z+.045),y3=y+wgt*(cp*(y+.19)-sp*z2-.19-y),z3=z+wgt*(sp*(y+.19)+cp*z2-.045-z),radius=Math.sqrt(Math.max(.5,1-2*wgt*(1-wgt)*(1-cy)));x2/=radius;z3=(z3+.045)/radius-.045;let q=1/Math.max(.05,dist-z3);px[i]=w/2+foc*x2*q;py[i]=h/2-foc*y3*q;depth[i]=q;
       let nx=norm[3*i],ny=norm[3*i+1],nz=norm[3*i+2],nx2=cy*nx+sy*nz,nz2=-sy*nx+cy*nz,ny3=cp*ny-sp*nz2,nz3=sp*ny+cp*nz2;nx2=nx+wgt*(nx2-nx);ny3=ny+wgt*(ny3-ny);nz3=nz+wgt*(nz3-nz);shade[i]=.87+.13*Math.max(0,-.35*nx2+.45*ny3+.82*nz3);
     }
     for(let i=0;i<inds.length;i+=3){let a=inds[i],b=inds[i+1],d=inds[i+2],x0=px[a],x1=px[b],x2=px[d],y0=py[a],y1=py[b],y2=py[d];let den=(y1-y2)*(x0-x2)+(x2-x1)*(y0-y2);if(Math.abs(den)<1e-6)continue;
@@ -78,10 +81,10 @@
       const material=doc.materials?.[p.material]||{},pbr=material.pbrMetallicRoughness||{};pending.push({pos,weight:a._HEAD_WEIGHT===undefined?new Float32Array(count).fill(1):readAccessor(doc,bin,a._HEAD_WEIGHT).data,norm,uv,color:col,indices:inds,material,pbr})}}
       for(const c of n.children||[])walk(c,m)}
     const children=new Set((doc.nodes||[]).flatMap(n=>n.children||[]));const roots=doc.scenes?.[doc.scene||0]?.nodes||(doc.nodes||[]).map((_,i)=>i).filter(i=>!children.has(i));for(const i of roots)walk(i,identity());if(!pending.length)throw Error('В GLB нет поддерживаемой треугольной геометрии.');const center=mins.map((v,i)=>(v+maxs[i])/2),extent=Math.max(...mins.map((v,i)=>maxs[i]-v));if(!isFinite(extent)||extent<=0)throw Error('Неверные размеры модели.');for(const g of pending){for(let i=0;i<g.pos.length;i++)g.pos[i]=(g.pos[i]-center[i%3])*2/extent;g.texture=await getTex(g.pbr.baseColorTexture?.index);}
-    for(const g of mesh){gl.deleteVertexArray(g.vao);for(const b of g.buffers)gl.deleteBuffer(b);if(g.texture!==whiteTexture)gl.deleteTexture(g.texture)}mesh=pending.map(makeVAO);yaw=pitch=0;zoom=1;ready=true;poster.hidden=true;canvas.hidden=false;status.textContent='3D-портрет · 360°';document.getElementById('model-label').textContent='3D-портрет · реконструкция по референсу';help.hidden=false;controls.hidden=false;choose.hidden=!new URLSearchParams(location.search).has('edit');error.hidden=true;render();}
+    for(const g of mesh){gl.deleteVertexArray(g.vao);for(const b of g.buffers)gl.deleteBuffer(b);if(g.texture!==whiteTexture)gl.deleteTexture(g.texture)}mesh=pending.map(makeVAO);yaw=pitch=0;zoom=1;ready=true;poster.hidden=true;canvas.hidden=false;status.textContent='3D-портрет · 180°';document.getElementById('model-label').textContent='3D-портрет · реконструкция по референсу';help.hidden=false;controls.hidden=false;choose.hidden=!new URLSearchParams(location.search).has('edit');error.hidden=true;render();}
   let nod=0,nodFrame;
   window.addEventListener('portrait-answer',()=>{
-    if(!ready||motion.matches)return;
+    if(drag||pinned||e.pointerType==="touch"||!ready||motion.matches)return;
     cancelAnimationFrame(nodFrame);
     const start=performance.now();
     function move(now){
@@ -94,9 +97,9 @@
   });
   function render(){if(!ready)return;if(software)return renderSoftware();const dpr=Math.min(window.devicePixelRatio||1,2),w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}gl.viewport(0,0,w,h);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.useProgram(program);const aspect=w/h,model=multiply(rotX(pitch+nod),rotY(yaw)),fov=35*Math.PI/180,dist=3.65*Math.max(1,1/aspect)/zoom,view=translate(0,0,-dist),proj=perspective(fov,aspect,.05,30);gl.uniformMatrix4fv(loc.uViewProj,false,multiply(proj,view));gl.uniformMatrix4fv(loc.uModel,false,model);gl.uniform3f(loc.uEye,0,0,dist);gl.uniform1i(loc.uTex,0);for(const g of mesh){const a=g.material.alphaMode||'OPAQUE',mode=a==='MASK'?1:a==='BLEND'?2:0;gl.uniform4fv(loc.uBase,g.pbr.baseColorFactor||[1,1,1,1]);gl.uniform1f(loc.uMetal,g.pbr.metallicFactor??0);gl.uniform1f(loc.uRough,g.pbr.roughnessFactor??.8);gl.uniform1i(loc.uMode,mode);gl.uniform1f(loc.uAlphaCut,g.material.alphaCutoff??.5);gl.uniform1i(loc.uUnlit,g.material.extensions?.KHR_materials_unlit?1:0);if(mode===2){gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA)}else gl.disable(gl.BLEND);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,g.texture);gl.bindVertexArray(g.vao);gl.drawElements(gl.TRIANGLES,g.count,gl.UNSIGNED_INT,0)}degrees.textContent=(Math.round(((yaw/TAU*360)%360+360)%360)%360)+'°';}
   function stop(){spinning=false;spin.setAttribute('aria-pressed','false');spin.setAttribute('aria-label','Автовращение');spin.title='Автовращение';spin.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 5l12 7-12 7z"/></svg>';if(raf)cancelAnimationFrame(raf);raf=0;previous=0}
-  function tick(t){if(!spinning)return;if(previous)yaw+=(t-previous)*.00048;previous=t;render();raf=requestAnimationFrame(tick)}
+  function tick(t){if(!spinning)return;if(previous)yaw=Math.sin(t*.00048)*Math.PI/2;previous=t;render();raf=requestAnimationFrame(tick)}
   spin.onclick=()=>{if(spinning){stop();return}spinning=true;spin.setAttribute('aria-pressed','true');spin.setAttribute('aria-label','Остановить вращение');spin.title='Остановить вращение';spin.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5v14M15 5v14"/></svg>';raf=requestAnimationFrame(tick)};
-  document.getElementById('reset').onclick=()=>{stop();yaw=pitch=0;zoom=1;render()};choose.onclick=()=>file.click();file.onchange=async()=>{if(!file.files[0])return;stop();status.textContent='Загрузка модели…';error.hidden=true;try{await load(await file.files[0].arrayBuffer())}catch(e){status.textContent=ready?'3D-портрет · 360°':'Портрет';error.textContent=e.message;error.hidden=false}file.value=''};
+  document.getElementById('reset').onclick=()=>{stop();yaw=pitch=0;zoom=1;render()};choose.onclick=()=>file.click();file.onchange=async()=>{if(!file.files[0])return;stop();status.textContent='Загрузка модели…';error.hidden=true;try{await load(await file.files[0].arrayBuffer())}catch(e){status.textContent=ready?'3D-портрет · 180°':'Портрет';error.textContent=e.message;error.hidden=false}file.value=''};
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   let tx=0,ty=0,followFrame=0;
   function ease(){
@@ -113,20 +116,32 @@
     if(!followFrame)followFrame=requestAnimationFrame(ease);
   }
   function follow(e){
-    if(!ready||motion.matches||document.querySelector('dialog[open]'))return;
+    if(drag||pinned||e.pointerType==="touch"||!ready||motion.matches||document.querySelector('dialog[open]'))return;
     const r=canvas.getBoundingClientRect();
     if(r.bottom<0||r.top>innerHeight)return;
     const dx=(e.clientX-r.left-r.width*.5)/r.width;
     const dy=(e.clientY-r.top-r.height*.40)/r.height;
-    aim(.35*Math.tanh(dx*2),.135*Math.tanh(dy*2));
+    aim(.235*Math.tanh(dx*2),.085*Math.tanh(dy*2));
   }
   window.addEventListener('pointermove',follow,{passive:true});
-  canvas.addEventListener('pointerdown',follow);
-  window.addEventListener('pointerup',e=>{if(e.pointerType==='touch')aim()});
-  document.documentElement.addEventListener('pointerleave',()=>aim());
-  window.addEventListener('blur',()=>aim());
-  motion.addEventListener('change',()=>aim());
-  canvas.addEventListener('keydown',e=>{if(!ready)return;const keys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-','Home'];if(!keys.includes(e.key))return;e.preventDefault();stop();cancelAnimationFrame(followFrame);followFrame=0;if(e.key==='ArrowLeft')yaw-=Math.PI/12;else if(e.key==='ArrowRight')yaw+=Math.PI/12;else if(e.key==='ArrowUp')pitch=clamp(pitch-.1,-.6,.6);else if(e.key==='ArrowDown')pitch=clamp(pitch+.1,-.6,.6);else if(e.key==='+')zoom=clamp(zoom*1.1,.7,1.5);else if(e.key==='-')zoom=clamp(zoom/1.1,.7,1.5);else{yaw=pitch=0;zoom=1}yaw=clamp(yaw,-.4,.4);pitch=clamp(pitch,-.16,.16);render()});
+  let pinned=false;
+  canvas.addEventListener('pointerdown',e=>{
+    if(!ready||!e.isPrimary)return;
+    cancelAnimationFrame(followFrame);followFrame=0;
+    drag={x:e.clientX,angle:yaw};canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!drag||!e.isPrimary)return;
+    pinned=true;yaw=clamp(drag.angle+(e.clientX-drag.x)*Math.PI/canvas.clientWidth,-Math.PI/2,Math.PI/2);
+    pitch=0;render();
+  });
+  canvas.addEventListener('lostpointercapture',()=>{drag=null});
+  function center(){pinned=false;drag=null;aim()}
+  canvas.addEventListener('dblclick',center);
+  window.addEventListener('portrait-answer',center);
+  document.documentElement.addEventListener('pointerleave',()=>{if(!pinned)aim()});
+  motion.addEventListener('change',center);
+  canvas.addEventListener('keydown',e=>{if(!ready)return;const keys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-','Home'];if(!keys.includes(e.key))return;e.preventDefault();pinned=e.key!=="Home";stop();cancelAnimationFrame(followFrame);followFrame=0;if(e.key==='ArrowLeft')yaw-=Math.PI/12;else if(e.key==='ArrowRight')yaw+=Math.PI/12;else if(e.key==='ArrowUp')pitch=clamp(pitch-.1,-.6,.6);else if(e.key==='ArrowDown')pitch=clamp(pitch+.1,-.6,.6);else if(e.key==='+')zoom=clamp(zoom*1.1,.7,1.5);else if(e.key==='-')zoom=clamp(zoom/1.1,.7,1.5);else{yaw=pitch=0;zoom=1}yaw=clamp(yaw,-Math.PI/2,Math.PI/2);pitch=clamp(pitch,-.16,.16);render()});
   canvas.addEventListener('wheel',e=>{if(document.activeElement!==canvas&&!e.ctrlKey)return;e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.7,1.5);render()},{passive:false});new ResizeObserver(()=>render()).observe(document.getElementById('scene'));
-  const embedded=document.getElementById('portrait-data'); const modelTask=embedded?Promise.resolve(Uint8Array.from(atob(embedded.textContent.trim()),c=>c.charCodeAt(0)).buffer):fetch('./avatar.glb?v=10').then(r=>{if(!r.ok)throw Error('Модель не найдена');return r.arrayBuffer()}); status.textContent='Загрузка 3D…';modelTask.then(load).catch(e=>{status.textContent='Портрет';console.warn('3D:',e.message);choose.hidden=!new URLSearchParams(location.search).has('edit')});
+  const embedded=document.getElementById('portrait-data'); const modelTask=embedded?Promise.resolve(Uint8Array.from(atob(embedded.textContent.trim()),c=>c.charCodeAt(0)).buffer):fetch('./avatar.glb?v=16').then(r=>{if(!r.ok)throw Error('Модель не найдена');return r.arrayBuffer()}); status.textContent='Загрузка 3D…';modelTask.then(load).catch(e=>{status.textContent='Портрет';console.warn('3D:',e.message);choose.hidden=!new URLSearchParams(location.search).has('edit')});
 })();
