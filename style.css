@@ -155,3 +155,6 @@ canvas{cursor:grab}canvas:active{cursor:grabbing}
  nav a:nth-child(3n+2){text-align:center}
 }
 @media(min-width:761px) and (max-width:980px){figcaption{background:linear-gradient(transparent,#090909 87%)}}
+#viewer,#poster{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:grayscale(1) contrast(1.06)}
+#poster{mask-image:radial-gradient(ellipse 42% 60% at 50% 50%,black 55%,transparent)}
+#viewer:focus-visible{outline:2px solid white;outline-offset:-4px}
