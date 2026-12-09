@@ -19,15 +19,14 @@
     float radius=sqrt(max(.5,1.-2.*aWeight*(1.-aWeight)*(1.-uModel[0][0])));
     blended.xz=pivot.xz+(blended.xz-pivot.xz)/radius;
     vec4 p=vec4(blended,1.);gl_Position=uViewProj*p;vPos=p.xyz;vNorm=normalize(mix(aNormal,mat3(uModel)*aNormal,aWeight));vUV=aUV;
-    vec3 src=vec3(aPos.x*494.,526.-494.*aPos.y,1274.8+aPos.z*494.);
-    float angle=acos(clamp(uModel[0][0],-1.,1.));
-    float side=sign(uModel[2][0]);
-    float lateral=side*src.x;
-    float cheek=791.+.819*lateral+.574*(src.z-1275.)-12.*smoothstep(478.,535.,src.y);
-    float mask=smoothstep(326.,360.,src.y)*(1.-smoothstep(565.,613.,src.y))*smoothstep(1290.,1375.,src.z);
-    float profile=smoothstep(.87,1.45,angle);
-    float mid=smoothstep(.08,.54,angle)*(1.-smoothstep(.62,.87,angle))*(1.-smoothstep(946.,982.,cheek));
-    repro=vec3((angle>.87?src.z-4.:cheek)/1536.,(1024.+src.y+(angle>.87?0.:6.*smoothstep(375.,465.,src.y)))/2048.,aUV.y<.5?mask*(profile+.99*mid):0.);
+    repro=vec3(aUV,0.);
+    if(aUV.y<.51){
+      float frame=clamp(4.+atan(uModel[2][0],uModel[0][0])*2.546479,0.,8.);
+      float i=floor(frame),j=min(8.,i+1.);
+      vec2 local=aUV-vec2(1./3.,.25);
+      vUV=local+vec2(mod(i,3.)/3.,floor(i/3.)*.25);
+      repro=vec3(local+vec2(mod(j,3.)/3.,floor(j/3.)*.25),smoothstep(0.,1.,fract(frame)));
+    }
 vColor=aColor;}`;
   const fs=`#version 300 es
   precision highp float;in vec3 repro;in vec3 vNorm;in vec3 vPos;in vec2 vUV;in vec4 vColor;uniform sampler2D uTex;uniform vec4 uBase;uniform float uMetal;uniform float uRough;uniform float uAlphaCut;uniform int uMode;uniform int uUnlit;uniform vec3 uEye;out vec4 outColor;
@@ -74,23 +73,17 @@ vColor=aColor;}`;
     let g=software,c=canvas,w=Math.max(1,c.clientWidth),h=Math.max(1,c.clientHeight),res=Math.min(1,850/Math.max(w,h));w=Math.round(w*res);h=Math.round(h*res);if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
     const {ctx,pos,uv,norm,inds,tex,tw,th}=g;let img=ctx.createImageData(w,h),out=img.data,zbuf=new Float32Array(w*h);zbuf.fill(-1e9);
     let n=pos.length/3,px=new Float32Array(n),py=new Float32Array(n),depth=new Float32Array(n),shade=new Float32Array(n),dist=8.32*Math.max(1,h/w)/zoom,foc=h/(2*Math.tan(15.6*Math.PI/360)),cy=Math.cos(yaw),sy=Math.sin(yaw),cp=Math.cos(pitch+nod),sp=Math.sin(pitch+nod);
-    const proj=new Float32Array(3*n),angle=Math.abs(yaw);
-    const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
-    const mid=.99*smooth(.08,.54,angle)*(1-smooth(.62,.87,angle)),profile=smooth(.87,1.45,angle);
+    const frame=clamp(4+yaw*8/Math.PI,0,8),lo=Math.floor(frame),hi=Math.min(lo+1,8),f=frame-lo;
+    const offset=i=>4*((i%3-1)*1280+(Math.floor(i/3)-1)*1024*tw);
+    const low=offset(lo),high=offset(hi),blend=f*f*(3-2*f);
     for(let i=0;i<n;i++){
-      if(uv[i*2+1]<.5&&th===2048){
-        const X=pos[3*i]*494*Math.sign(yaw),Y=526-pos[3*i+1]*494,Z=1274.8+pos[3*i+2]*494;
-        const cheek=791+.819*X+.574*(Z-1275)-12*smooth(478,535,Y);
-        proj[3*i]=angle>.87?Z-4:cheek;proj[3*i+1]=1024+Y+(angle>.87?0:6*smooth(375,465,Y));
-        proj[3*i+2]=smooth(326,360,Y)*(1-smooth(565,613,Y))*smooth(1290,1375,Z)*(profile+mid*(1-smooth(946,982,cheek)));
-      }
       let x=pos[3*i],y=pos[3*i+1],z=pos[3*i+2],wgt=software.weights[i],x2=x+wgt*(cy*x+sy*(z+.045)-x),z2=-sy*x+cy*(z+.045),y3=y+wgt*(cp*(y+.19)-sp*z2-.19-y),z3=z+wgt*(sp*(y+.19)+cp*z2-.045-z),radius=Math.sqrt(Math.max(.5,1-2*wgt*(1-wgt)*(1-cy)));x2/=radius;z3=(z3+.045)/radius-.045;let q=1/Math.max(.05,dist-z3);px[i]=w/2+foc*x2*q;py[i]=h/2-foc*y3*q;depth[i]=q;
       let nx=norm[3*i],ny=norm[3*i+1],nz=norm[3*i+2],nx2=cy*nx+sy*nz,nz2=-sy*nx+cy*nz,ny3=cp*ny-sp*nz2,nz3=sp*ny+cp*nz2;nx2=nx+wgt*(nx2-nx);ny3=ny+wgt*(ny3-ny);nz3=nz+wgt*(nz3-nz);shade[i]=.87+.13*Math.max(0,-.35*nx2+.45*ny3+.82*nz3);
     }
     for(let i=0;i<inds.length;i+=3){let a=inds[i],b=inds[i+1],d=inds[i+2],x0=px[a],x1=px[b],x2=px[d],y0=py[a],y1=py[b],y2=py[d];let den=(y1-y2)*(x0-x2)+(x2-x1)*(y0-y2);if(Math.abs(den)<1e-6)continue;
       let xmin=Math.max(0,Math.floor(Math.min(x0,x1,x2))),xmax=Math.min(w-1,Math.ceil(Math.max(x0,x1,x2))),ymin=Math.max(0,Math.floor(Math.min(y0,y1,y2))),ymax=Math.min(h-1,Math.ceil(Math.max(y0,y1,y2)));if(xmin>xmax||ymin>ymax)continue;
-      for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){let xx=x+.5,yy=y+.5,t0=((y1-y2)*(xx-x2)+(x2-x1)*(yy-y2))/den,t1=((y2-y0)*(xx-x2)+(x0-x2)*(yy-y2))/den,t2=1-t0-t1;if(t0<-.00001||t1<-.00001||t2<-.00001)continue;let q=t0*depth[a]+t1*depth[b]+t2*depth[d],p=y*w+x;if(q<=zbuf[p])continue;zbuf[p]=q;let s0=t0*depth[a]/q,s1=t1*depth[b]/q,s2=t2*depth[d]/q;let u=s0*uv[a*2]+s1*uv[b*2]+s2*uv[d*2],v=s0*uv[a*2+1]+s1*uv[b*2+1]+s2*uv[d*2+1],tx=Math.min(tw-1,Math.max(0,Math.round(u*(tw-1)))),ty=Math.min(th-1,Math.max(0,Math.round(v*(th-1)))),k=(ty*tw+tx)*4,brightness=t0*shade[a]+t1*shade[b]+t2*shade[d],o=p*4;let m=s0*proj[3*a+2]+s1*proj[3*b+2]+s2*proj[3*d+2],idx=k;
-      if(m>0)idx=4*(tw*Math.round(s0*proj[3*a+1]+s1*proj[3*b+1]+s2*proj[3*d+1])+Math.round(s0*proj[3*a]+s1*proj[3*b]+s2*proj[3*d]));
+      for(let y=ymin;y<=ymax;y++)for(let x=xmin;x<=xmax;x++){let xx=x+.5,yy=y+.5,t0=((y1-y2)*(xx-x2)+(x2-x1)*(yy-y2))/den,t1=((y2-y0)*(xx-x2)+(x0-x2)*(yy-y2))/den,t2=1-t0-t1;if(t0<-.00001||t1<-.00001||t2<-.00001)continue;let q=t0*depth[a]+t1*depth[b]+t2*depth[d],p=y*w+x;if(q<=zbuf[p])continue;zbuf[p]=q;let s0=t0*depth[a]/q,s1=t1*depth[b]/q,s2=t2*depth[d]/q;let u=s0*uv[a*2]+s1*uv[b*2]+s2*uv[d*2],v=s0*uv[a*2+1]+s1*uv[b*2+1]+s2*uv[d*2+1],tx=Math.min(tw-1,Math.max(0,Math.round(u*(tw-1)))),ty=Math.min(th-1,Math.max(0,Math.round(v*(th-1)))),k=(ty*tw+tx)*4,brightness=t0*shade[a]+t1*shade[b]+t2*shade[d],o=p*4;const faceTile=th===4096&&v<.51,m=faceTile?blend:0,idx=faceTile?k+high:k;
+      if(faceTile)k+=low;
       for(let channel=0;channel<3;channel++)out[o+channel]=brightness*((1-m)*tex[k+channel]+m*tex[idx+channel]);out[o+3]=255;}
     }
     ctx.putImageData(img,0,0);degrees.textContent=(Math.round(((yaw/TAU*360)%360+360)%360)%360)+'°';
@@ -164,5 +157,5 @@ vColor=aColor;}`;
   motion.addEventListener('change',center);
   canvas.addEventListener('keydown',e=>{if(!ready)return;const keys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-','Home'];if(!keys.includes(e.key))return;e.preventDefault();pinned=e.key!=="Home";stop();cancelAnimationFrame(followFrame);followFrame=0;if(e.key==='ArrowLeft')yaw-=Math.PI/12;else if(e.key==='ArrowRight')yaw+=Math.PI/12;else if(e.key==='ArrowUp')pitch=clamp(pitch-.1,-.6,.6);else if(e.key==='ArrowDown')pitch=clamp(pitch+.1,-.6,.6);else if(e.key==='+')zoom=clamp(zoom*1.1,.7,1.5);else if(e.key==='-')zoom=clamp(zoom/1.1,.7,1.5);else{yaw=pitch=0;zoom=1}yaw=clamp(yaw,-Math.PI/2,Math.PI/2);pitch=clamp(pitch,-.16,.16);render()});
   canvas.addEventListener('wheel',e=>{if(document.activeElement!==canvas&&!e.ctrlKey)return;e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.7,1.5);render()},{passive:false});new ResizeObserver(()=>render()).observe(document.getElementById('scene'));
-  const embedded=document.getElementById('portrait-data'); const modelTask=embedded?Promise.resolve(Uint8Array.from(atob(embedded.textContent.trim()),c=>c.charCodeAt(0)).buffer):fetch('./avatar.glb?v=26').then(r=>{if(!r.ok)throw Error('Модель не найдена');return r.arrayBuffer()}); status.textContent='Загрузка 3D…';modelTask.then(load).catch(e=>{status.textContent='Портрет';console.warn('3D:',e.message);choose.hidden=!new URLSearchParams(location.search).has('edit')});
+  const embedded=document.getElementById('portrait-data'); const modelTask=embedded?Promise.resolve(Uint8Array.from(atob(embedded.textContent.trim()),c=>c.charCodeAt(0)).buffer):fetch('./avatar.glb?v=33').then(r=>{if(!r.ok)throw Error('Модель не найдена');return r.arrayBuffer()}); status.textContent='Загрузка 3D…';modelTask.then(load).catch(e=>{status.textContent='Портрет';console.warn('3D:',e.message);choose.hidden=!new URLSearchParams(location.search).has('edit')});
 })();
