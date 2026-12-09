@@ -52,12 +52,12 @@
    const top=h-size, left=(w-size)/2;
    ctx.clearRect(0,0,w,h);
    ctx.save();ctx.translate(left,top);ctx.scale(size/320,size/320);
-   ctx.save();ctx.beginPath();ctx.moveTo(-160,215);ctx.lineTo(112,215);ctx.lineTo(120,241);ctx.lineTo(200,241);ctx.lineTo(207,215);ctx.lineTo(480,215);ctx.lineTo(480,321);ctx.lineTo(-160,321);ctx.closePath();ctx.clip();ctx.drawImage(frames[0],0,0,320,320);
+   ctx.save();ctx.beginPath();ctx.rect(-160,242,640,79);ctx.clip();ctx.drawImage(frames[0],0,0,320,320);
    ctx.save();ctx.transform(1,-.38,0,1,0,0);
    ctx.drawImage(frames[0],0,0,2,frames[0].height,-160,0,161,320);ctx.restore();
    ctx.save();ctx.transform(1,.38,0,1,0,-.38*320);
    ctx.drawImage(frames[0],frames[0].width-2,0,2,frames[0].height,319,0,161,320);ctx.restore();ctx.restore();
-   ctx.save();ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(320,0);ctx.lineTo(320,215);ctx.lineTo(273,215);ctx.lineTo(250,235);ctx.lineTo(212,235);ctx.lineTo(204,225);ctx.lineTo(203,240);ctx.lineTo(200,252);ctx.lineTo(120,252);ctx.lineTo(117,240);ctx.lineTo(114,225);ctx.lineTo(104,235);ctx.lineTo(55,235);ctx.lineTo(0,215);ctx.closePath();ctx.clip();
+   ctx.save();ctx.beginPath();ctx.rect(0,0,320,252);ctx.clip();
    ctx.translate(160+offset,0);ctx.scale(current<0?-1:1,1);
    ctx.drawImage(frames[Math.abs(current)]||frames[0],-160,0,320,320);
    ctx.restore();ctx.restore();
