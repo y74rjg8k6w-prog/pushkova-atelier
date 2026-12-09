@@ -76,3 +76,32 @@ figure{position:relative;width:100%;height:78vw;max-height:440px}
 #paths,#prep,#cost,footer{padding:48px 5vw}.routes{gap:30px}
 dialog{padding:20px}body{font-size:16px}figcaption{padding-bottom:22px}
 }
+:root{--blue:#111214;--black:#111214;--lime:#ff503c}
+header{margin:0;padding:0 4vw;border-color:#404044}
+.logo{display:flex;align-items:center;gap:14px}
+.logo svg,h1 span{color:var(--lime)}
+header>a:last-child{font-variant-numeric:tabular-nums;font-weight:bold}
+.service{color:#c6c7cb}
+#start{background:#111214}
+figure{background:#ff503c;overflow:hidden;width:46%}
+.signal{position:absolute;inset:0;background:repeating-radial-gradient(circle at 50% 49%,transparent 0 calc(5vw - 1px),#15161944 5vw)}
+.bust{bottom:-10%}
+figcaption{font-size:21px;font-weight:bold;mask-image:none;background:linear-gradient(transparent,#090909ee);padding:75px 0 26px}
+figcaption small{font-weight:400;font-size:14px}
+#options{counter-reset:case}
+#options button{counter-increment:case;justify-content:flex-start;border-color:#46474a;gap:24px}
+#options button:before{content:counter(case,decimal-leading-zero);font:15px monospace;color:#ff796a}
+#options button:after{margin-left:auto;content:'→'}
+#options button:hover,#options button:focus-visible,#back{color:#ff7767}
+#choices button:is(:hover,[aria-pressed=true]),.write,.button,footer button{color:#111;background:#ff6958;border-color:#ff6958}
+.write:hover,.button:hover,footer button:hover{background:#ff9b90}
+footer{border-top:6px solid var(--lime)}
+#cost h2{color:#ff6958}
+@media(max-width:980px){.bust{bottom:-12%}}
+@media(max-width:760px){
+.logo{gap:7px}.logo svg{width:26px}.story>p{font-size:13px}
+figure{width:100%;height:90vw}.signal{background:repeating-radial-gradient(circle,transparent 0 calc(9vw - 1px),#15161944 9vw)}
+#options button{gap:14px;font-size:18px}#options button:before{font-size:13px}
+h1{font-size:10.8vw;max-width:none}.bust{bottom:-11%}figcaption{font-size:18px;padding-bottom:14px}
+}
+@media(min-width:761px){h1{font-size:6.52vw}}
