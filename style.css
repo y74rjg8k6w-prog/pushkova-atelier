@@ -146,7 +146,7 @@ canvas{cursor:grab}canvas:active{cursor:grabbing}
  #back{margin:0 0 14px;font-size:16px}
  #voice{font-size:14px}
 }
-@media(min-width:761px) and (max-width:980px){.bust{bottom:-5%}}
+@media(min-width:761px) and (max-width:980px){.bust{bottom:-11%}}
 #profile article{border:0;padding:0}
 #profile h3{line-height:1.2}
 @media(max-width:760px){
@@ -154,3 +154,4 @@ canvas{cursor:grab}canvas:active{cursor:grabbing}
  nav a:nth-child(3n){text-align:right}
  nav a:nth-child(3n+2){text-align:center}
 }
+@media(min-width:761px) and (max-width:980px){figcaption{background:linear-gradient(transparent,#090909 87%)}}
