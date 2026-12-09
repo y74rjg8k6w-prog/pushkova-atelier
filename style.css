@@ -88,9 +88,9 @@ figure{background:#ff503c;overflow:hidden;width:46%}
 .bust{bottom:-10%}
 figcaption{font-size:21px;font-weight:bold;mask-image:none;background:linear-gradient(transparent,#090909ee);padding:75px 0 26px}
 figcaption small{font-weight:400;font-size:14px}
-#options{counter-reset:case}
-#options button{counter-increment:case;justify-content:flex-start;border-color:#46474a;gap:24px}
-#options button:before{content:counter(case,decimal-leading-zero);font:15px monospace;color:#ff796a}
+
+#options button{justify-content:flex-start;border-color:#46474a;gap:24px}
+
 #options button:after{margin-left:auto;content:'→'}
 #options button:hover,#options button:focus-visible,#back{color:#ff7767}
 #choices button:is(:hover,[aria-pressed=true]),.write,.button,footer button{color:#111;background:#ff6958;border-color:#ff6958}
@@ -101,27 +101,15 @@ footer{border-top:6px solid var(--lime)}
 @media(max-width:760px){
 .logo{gap:7px}.logo svg{width:26px}.story>p{font-size:13px}
 figure{width:100%;height:90vw}.signal{background:repeating-radial-gradient(circle,transparent 0 calc(9vw - 1px),#15161944 9vw)}
-#options button{gap:14px;font-size:18px}#options button:before{font-size:13px}
+#options button{gap:14px;font-size:18px}
 h1{font-size:10.8vw;max-width:none}.bust{bottom:-11%}figcaption{font-size:18px;padding-bottom:14px}
 }
 @media(min-width:761px){h1{font-size:6.52vw}}
-.service{display:flex;align-items:center;gap:18px;font-size:14px;color:#ddd}
-#voice{border-bottom:1px dotted;color:#ff8979;min-height:36px}
-.hello{margin-top:22px;font-size:17px}
-#history{margin-top:25px;font-size:14px;color:#ccc}
+#voice{border-bottom:1px dotted;color:#ff8979;min-height:36px;margin-top:12px}
+#history{margin-top:20px;font-size:14px;color:#ccc}
 #reply h2{font-size:clamp(29px,3.3vw,60px);line-height:1.15}
 #choices button:last-child:nth-child(3){border:0;color:#ddd}
 #result{margin-top:24px}
 #back{margin:18px 0}
 #ask{font-size:16px}
-@media(max-width:760px){
-#start{display:flex;flex-direction:column}
-figure{order:-1;height:132px;background:var(--blue);margin-top:12px}
-.bust{width:128px;height:128px;left:5vw;bottom:0;background:#ff503c;border-radius:50%;overflow:hidden}
-.scene{height:110%}
-figcaption{left:calc(5vw + 144px);width:calc(90vw - 144px);text-align:left;background:none;padding:0;bottom:30px;font-size:16px}
-figcaption small{font-size:12px}
-.service{justify-content:space-between;font-size:13px;gap:8px}.hello{margin-top:12px;font-size:15px}
-h1{margin:15px 0 22px}.story{padding-top:10px}
-#choices button{padding:10px 12px}
-}
+@media(max-width:760px){#choices button{padding:10px 12px}}

@@ -41,13 +41,16 @@
     const temp=document.createElement('canvas');temp.width=bmp.width;temp.height=bmp.height;const tx=temp.getContext('2d',{willReadFrequently:true});tx.drawImage(bmp,0,0);bmp.close();const pixels=tx.getImageData(0,0,temp.width,temp.height).data;
     const weights=[],sourceWeights=p.attributes._HEAD_WEIGHT===undefined?null:readAccessor(doc,bin,p.attributes._HEAD_WEIGHT).data;let positions=[],uvs=[],normals=[],indices=[];
     const add=i=>{weights.push(sourceWeights?.[i]??1);positions.push(raw[3*i],raw[3*i+1],raw[3*i+2]);normals.push(rawNorm[3*i],rawNorm[3*i+1],rawNorm[3*i+2]);uvs.push(rawuv[2*i],rawuv[2*i+1]);};
-    if(pa.count===72219){
+    if(pa.count>=72219&&p.attributes._HEAD_WEIGHT!==undefined){
       const rows=71,cols=65;
       for(let r=0;r<rows;r++)for(let c=0;c<cols;c++)add((r*4)*257+c*4);
       for(let r=0;r<rows-1;r++)for(let c=0;c<cols-1;c++){let a=r*cols+c,b=a+1,d=a+cols,e=d+1;indices.push(a,d,b,b,d,e)}
       // closed upper and lower caps, copied from the full model
-      const top=positions.length/3;add(pa.count-2);const bottom=positions.length/3;add(pa.count-1);
+      const top=positions.length/3;add(72217);const bottom=positions.length/3;add(72218);
       for(let c=0;c<cols-1;c++){indices.push(top,c+1,c);const a=(rows-1)*cols+c;indices.push(bottom,a,a+1)}
+      const base=positions.length/3;
+      for(let i=72219;i<pa.count;i++)add(i);
+      for(const index of readAccessor(doc,bin,p.indices).data.subarray(431616))indices.push(base+index-72219);
     }else{for(let i=0;i<pa.count;i++)add(i);indices=Array.from(readAccessor(doc,bin,p.indices).data)}
     let mins=[Infinity,Infinity,Infinity],maxs=[-Infinity,-Infinity,-Infinity];for(let i=0;i<positions.length;i++){let k=i%3;mins[k]=Math.min(mins[k],positions[i]);maxs[k]=Math.max(maxs[k],positions[i]);}let center=mins.map((v,i)=>(v+maxs[i])/2),extent=Math.max(...mins.map((v,i)=>maxs[i]-v));
     let pos=Float32Array.from(positions,(v,i)=>(v-center[i%3])*2/extent);const ctx=canvas.getContext('2d',{alpha:true});if(!ctx)throw Error('Не удалось запустить программный 3D-рендерер.');
@@ -125,5 +128,5 @@
   motion.addEventListener('change',()=>aim());
   canvas.addEventListener('keydown',e=>{if(!ready)return;const keys=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','-','Home'];if(!keys.includes(e.key))return;e.preventDefault();stop();cancelAnimationFrame(followFrame);followFrame=0;if(e.key==='ArrowLeft')yaw-=Math.PI/12;else if(e.key==='ArrowRight')yaw+=Math.PI/12;else if(e.key==='ArrowUp')pitch=clamp(pitch-.1,-.6,.6);else if(e.key==='ArrowDown')pitch=clamp(pitch+.1,-.6,.6);else if(e.key==='+')zoom=clamp(zoom*1.1,.7,1.5);else if(e.key==='-')zoom=clamp(zoom/1.1,.7,1.5);else{yaw=pitch=0;zoom=1}yaw=clamp(yaw,-.4,.4);pitch=clamp(pitch,-.16,.16);render()});
   canvas.addEventListener('wheel',e=>{if(document.activeElement!==canvas&&!e.ctrlKey)return;e.preventDefault();zoom=clamp(zoom*Math.exp(-e.deltaY*.001),.7,1.5);render()},{passive:false});new ResizeObserver(()=>render()).observe(document.getElementById('scene'));
-  const embedded=document.getElementById('portrait-data'); const modelTask=embedded?Promise.resolve(Uint8Array.from(atob(embedded.textContent.trim()),c=>c.charCodeAt(0)).buffer):fetch('./avatar.glb?v=5').then(r=>{if(!r.ok)throw Error('Модель не найдена');return r.arrayBuffer()}); status.textContent='Загрузка 3D…';modelTask.then(load).catch(e=>{status.textContent='Портрет';console.warn('3D:',e.message);choose.hidden=!new URLSearchParams(location.search).has('edit')});
+  const embedded=document.getElementById('portrait-data'); const modelTask=embedded?Promise.resolve(Uint8Array.from(atob(embedded.textContent.trim()),c=>c.charCodeAt(0)).buffer):fetch('./avatar.glb?v=10').then(r=>{if(!r.ok)throw Error('Модель не найдена');return r.arrayBuffer()}); status.textContent='Загрузка 3D…';modelTask.then(load).catch(e=>{status.textContent='Портрет';console.warn('3D:',e.message);choose.hidden=!new URLSearchParams(location.search).has('edit')});
 })();
