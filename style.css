@@ -171,3 +171,7 @@ dialog .button{margin:8px 0;text-align:center}
  #start:has(#pick:not([hidden])) .desktop-tenure{display:none}
  .service{text-wrap:balance}
 }
+
+/* Убраны разделительные линии. */
+header,nav,#options,#choices,#options button,#choices button,.record,details,#practice{border:0}
+:is(#options,#choices) button:after{content:none}
