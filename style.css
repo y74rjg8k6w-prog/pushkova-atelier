@@ -157,3 +157,17 @@ canvas{cursor:grab}canvas:active{cursor:grabbing}
 @media(min-width:761px) and (max-width:980px){figcaption{background:linear-gradient(transparent,#090909 87%)}}
 #viewer,#poster{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;filter:grayscale(1) contrast(1.06)}
 #viewer:focus-visible{outline:2px solid white;outline-offset:-4px}
+
+#about details{border-top:1px solid #ffffff40;padding:0 0 14px}
+#about details:first-of-type{margin-top:24px}
+#about summary{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:17px 0 4px;cursor:pointer;font-weight:600;font-size:clamp(18px,1.45vw,24px)}
+#about summary::-webkit-details-marker{display:none}
+#about summary:after{content:'+';color:#ff8577;font:24px/1 sans-serif}
+#about details[open] summary:after{content:'−'}
+#about summary:hover{color:#ff8577}
+#about details p{font-size:clamp(16px,1.2vw,21px);margin:12px 0;line-height:1.45}
+@media(min-width:761px){
+ #start:has(:is(#about,#cases):not([hidden])){grid-template-columns:54% 46%;overflow:clip}
+ #start:has(:is(#about,#cases):not([hidden])) figure{position:sticky;top:0;bottom:auto;width:100%;height:min(100svh,clamp(570px,52vw,860px));align-self:start}
+}
+#profile article{scroll-margin-top:400px}
